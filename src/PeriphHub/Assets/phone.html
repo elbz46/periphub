@@ -2,104 +2,171 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#14161b">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="Deck">
 <meta name="application-name" content="PeriphHub Deck">
-<title>PeriphHub Deck</title>
+<title>Deck</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!--MANIFEST-->
 <style>
-  :root { --bg:#14161b; --fg:#eef0f5; --muted:#8a91a1; --cell:#2b2f3a; --chrome:#262a33; }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior:none; }
-  body { display:flex; flex-direction:column; overflow:hidden; touch-action:manipulation;
-    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
-
-  /* ---------- header: where am I / how do I get out ---------- */
-  header { display:flex; align-items:center; gap:8px; padding:2px 2px 10px; }
-  header button { background:var(--chrome); color:var(--fg); border:0; border-radius:10px; min-width:44px; height:38px;
-    font:600 17px/1 system-ui, -apple-system, sans-serif; padding:0 12px; cursor:pointer;
-    transition:transform 180ms cubic-bezier(.2,.9,.3,1), filter 180ms ease; }
-  header button:active { transform:scale(.94); filter:brightness(1.35); transition-duration:80ms; }
-  header button[hidden] { display:block; visibility:hidden; }
-  header .name { flex:1; text-align:center; font-weight:650; font-size:17px; letter-spacing:-0.01em;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-
-  /* ---------- the button grid (moves as one surface when changing page) ---------- */
-  #stage { flex:1; min-height:0; position:relative; overflow:hidden; }
-  #grid { position:absolute; inset:0; display:grid; gap:var(--gap, 8px);
-    justify-content:center; align-content:center; --s:80px; transform-origin:50% 50%; }
-  .cell { position:relative; border-radius:calc(var(--s) * .18); background:var(--cell); display:flex; flex-direction:column;
-    align-items:center; justify-content:center; overflow:hidden; user-select:none; -webkit-user-select:none; min-height:0;
-    /* release: ease back gently; colour changes (mic muted, light on) ease in */
-    transition:transform 260ms cubic-bezier(.2,.9,.3,1), filter 260ms ease, background-color 220ms ease; }
-  .cell.empty { background:#1c1f26; }
-  .cell.down { transform:scale(.94); filter:brightness(1.28); transition-duration:70ms, 70ms, 220ms; }
-  .cell img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.6; pointer-events:none; }
-  .cell .icon { position:relative; font-size:calc(var(--s) * .36); line-height:1.1; text-align:center; padding:0 4px; }
-  .cell .icon.small { font-size:calc(var(--s) * .24); font-variant-numeric:tabular-nums; font-weight:650; letter-spacing:-0.01em; }
-  .cell .label { position:relative; font-size:clamp(9px, calc(var(--s) * .14), 16px); letter-spacing:.01em; margin-top:4px;
-    padding:0 6px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#e8eaf0; }
-
-  /* ---------- page dots: where am I, where can I go ---------- */
-  #dots { display:flex; justify-content:center; align-items:center; gap:2px; height:26px; padding-top:4px; }
-  #dots button { width:22px; height:22px; border:0; background:none; padding:0; cursor:pointer; display:grid; place-items:center; }
-  #dots button::after { content:""; width:7px; height:7px; border-radius:50%; background:#4a505e;
-    transition:background-color 200ms ease, transform 200ms ease; }
-  #dots button[aria-current="true"]::after { background:var(--fg); transform:scale(1.15); }
-
-  /* ---------- connection notice: floating material, takes no space when all is well ---------- */
-  #status { position:fixed; left:50%; bottom:max(14px, env(safe-area-inset-bottom)); transform:translate(-50%, 12px) scale(.96);
-    max-width:calc(100% - 32px); padding:9px 14px; border-radius:14px; font-size:13px; font-weight:500; letter-spacing:.01em;
-    color:#fff; background:rgba(40,44,54,.72); backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%);
-    border:1px solid rgba(255,255,255,.12); box-shadow:0 8px 28px rgba(0,0,0,.35);
-    opacity:0; pointer-events:none; transition:opacity 220ms ease, transform 260ms cubic-bezier(.2,.9,.3,1); }
-  #status.show { opacity:1; transform:translate(-50%, 0) scale(1); }
-
-  @media (orientation: landscape) and (max-height: 500px) {
-    header { padding-bottom:6px; }
-    header button { height:32px; }
-    header .name { font-size:15px; }
-    #dots { height:20px; padding-top:2px; }
+/*
+ * PeriphHub phone deck in Apple's web style (apple-web-design skill; tokens from its apple-style.css).
+ * Two layers: the content layer is the grid of your buttons in their own colours; navigation
+ * (back button, page control, notices) floats above it on a glass layer.
+ */
+:root {
+  color-scheme: light dark;
+  --bg-grouped: #f2f2f7;
+  --label: #000000;
+  --accent-text: #0062ce;
+  --accent: #007aff;
+  --glass-bg: rgba(255, 255, 255, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-highlight: rgba(255, 255, 255, 0.7);
+  --bg-elevated: #ffffff;
+  --dot: rgba(60, 60, 67, 0.3);
+  --dot-current: #000000;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --text-headline: 1.0625rem;   /* 17 pt semibold */
+  --text-subhead: 0.9375rem;    /* 15 pt */
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-grouped: #000000;
+    --label: #ffffff;
+    --accent-text: #3f9eff;
+    --accent: #0a84ff;
+    --glass-bg: rgba(30, 30, 32, 0.55);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-highlight: rgba(255, 255, 255, 0.12);
+    --bg-elevated: #1c1c1e;
+    --dot: rgba(235, 235, 245, 0.3);
+    --dot-current: #ffffff;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .cell, .cell.down, header button, header button:active { transform:none !important; }
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    #status { background:#2a2e38; backdrop-filter:none; -webkit-backdrop-filter:none; }
-  }
-  @media (prefers-contrast: more) {
-    .cell { box-shadow:inset 0 0 0 1px rgba(255,255,255,.55); }
-    header button { box-shadow:inset 0 0 0 1px rgba(255,255,255,.55); }
-    #status { background:#000; border-color:#fff; backdrop-filter:none; }
-  }
+}
+
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; font-size: 100%; height: 100%; }
+body {
+  margin: 0; height: 100%; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none;
+  font-family: var(--font); font-size: 1.0625rem; line-height: 1.3; color: var(--label); background: var(--bg-grouped);
+  -webkit-font-smoothing: antialiased; touch-action: manipulation;
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px, env(safe-area-inset-left));
+}
+
+/* ---------- glass: the floating functional layer only ---------- */
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 0.5px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* ---------- top bar: back button + title ---------- */
+.bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 52px; gap: 8px; }
+.bar h1 { grid-column: 2; margin: 0; font-size: var(--text-headline); font-weight: 600; letter-spacing: -0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; text-align: center; }
+.back {
+  grid-column: 1; grid-row: 1; justify-self: start; display: inline-flex; align-items: center; gap: 4px;
+  min-height: 44px; min-width: 44px; padding: 0 14px 0 12px; border-radius: 999px;
+  color: var(--accent-text); font: 400 var(--text-headline) / 1 var(--font); cursor: pointer;
+  transition: transform 0.15s ease-out, opacity 0.15s ease-out;
+}
+.back svg { width: 11px; height: 18px; flex: none; }
+.back:active { transform: scale(0.96); opacity: 0.7; }
+.back[hidden] { display: none; }
+.back:focus-visible, .pager:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* ---------- content layer: your buttons ---------- */
+#stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+#grid { position: absolute; inset: 0; display: grid; gap: var(--gap, 10px); justify-content: center; align-content: center;
+  --s: 80px; transform-origin: 50% 50%; }
+.tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  width: var(--s); height: var(--s); padding: 0 6px; border: 0; margin: 0; overflow: hidden;
+  border-radius: calc(var(--s) * 0.22); background: var(--tile, #2b2f3a); color: var(--on-tile, #fff);
+  font: inherit; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none;
+  transition: transform 0.26s var(--ease), background-color 0.22s ease;
+}
+.tile::after { /* press state: a highlight, as system buttons have */
+  content: ""; position: absolute; inset: 0; background: currentColor; opacity: 0; transition: opacity 0.2s ease; pointer-events: none;
+}
+.tile.down { transform: scale(0.95); transition-duration: 0.07s, 0.22s; }
+.tile.down::after { opacity: 0.16; transition-duration: 0.05s; }
+.tile.empty { visibility: hidden; }
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; pointer-events: none; }
+.tile .icon { position: relative; font-size: calc(var(--s) * 0.34); line-height: 1.1; }
+.tile .icon.value { font-size: calc(var(--s) * 0.24); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.tile .label { position: relative; max-width: 100%; font-size: max(0.6875rem, min(calc(var(--s) * 0.14), 0.9375rem));
+  font-weight: 500; letter-spacing: 0.01em; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* ---------- page control: bottom centre, prominent (the main way between pages) ---------- */
+.pager-wrap { display: flex; justify-content: center; padding: 10px 0 12px; min-height: 26px; }
+.pager { display: flex; align-items: center; padding: 0 6px; height: 28px; border-radius: 999px; touch-action: none; cursor: pointer; }
+.pager[hidden] { display: none; }
+.pager i { display: block; width: 16px; height: 28px; position: relative; }
+.pager i::after { content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%; background: var(--dot); transition: background-color 0.2s ease; }
+.pager i[aria-current="true"]::after { background: var(--dot-current); }
+
+/* ---------- connection notice: status in the interface, not an alert ---------- */
+#notice { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 56px);
+  transform: translate(-50%, 8px); max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 999px;
+  font-size: var(--text-subhead); font-weight: 500; color: var(--label); text-align: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s ease, transform 0.35s var(--ease); }
+#notice.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .bar { min-height: 44px; }
+  .pager-wrap { padding: 4px 0 6px; }
+  #notice { bottom: calc(env(safe-area-inset-bottom) + 40px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile, .tile.down, .back:active { transform: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: var(--bg-elevated); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  .tile { box-shadow: inset 0 0 0 1.5px var(--on-tile, #fff); }
+  .glass { background: var(--bg-elevated); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--label); }
+  :root { --dot: rgba(120, 120, 128, 0.9); }
+}
 </style>
 </head>
 <body>
-<header>
-  <button id="prev" aria-label="Previous page">‹</button>
-  <div class="name" id="page" aria-live="polite">Deck</div>
-  <button id="next" aria-label="Next page">›</button>
+<header class="bar">
+  <button class="back glass" id="back" hidden>
+    <svg viewBox="0 0 11 18" aria-hidden="true"><path d="M9 1.5 1.5 9 9 16.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span id="backLabel">Back</span>
+  </button>
+  <h1 id="title">Deck</h1>
 </header>
-<div id="stage"><div id="grid"></div></div>
-<nav id="dots" aria-label="Pages"></nav>
-<div id="status" role="status">Connecting…</div>
+<main id="stage" aria-label="Buttons"><div id="grid"></div></main>
+<div class="pager-wrap">
+  <div class="pager glass" id="pager" role="slider" tabindex="0" aria-label="Page" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1" hidden></div>
+</div>
+<div id="notice" class="glass" role="status" aria-live="polite"></div>
 <script>
 "use strict";
 const token = new URLSearchParams(location.search).get("t") || "";
 const stage = document.getElementById("stage");
 const grid = document.getElementById("grid");
-const statusEl = document.getElementById("status");
-const prevBtn = document.getElementById("prev"), nextBtn = document.getElementById("next");
+const pager = document.getElementById("pager");
+const backBtn = document.getElementById("back");
+const notice = document.getElementById("notice");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-let state = null, layoutKey = "", cells = {}, artVersion = {};
+let state = null, layoutKey = "", cells = {}, artVersion = {}, parentTitle = "Back";
 
 function api(path, method) {
   return fetch(path + (path.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(token), { method: method || "GET", cache: "no-store" });
@@ -107,22 +174,26 @@ function api(path, method) {
 function send(i, down) { return api(`/api/press?i=${i}&d=${down ? 1 : 0}`, "POST").catch(() => {}); }
 function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
-/* ======================= springs (Apple's damping ratio + response) ======================= */
-// A critically damped spring (damping 1) settles without overshoot; < 1 adds bounce.
-// Springs start from the live value and keep velocity, so any motion can be grabbed and redirected.
+/* ---------- legible text on any tile colour: black or white, whichever contrasts more ---------- */
+function lum(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return 0.03;
+  const v = parseInt(m[1], 16);
+  const ch = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map(c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+function onColor(hex) { const L = lum(hex); return (1.05 / (L + 0.05)) >= ((L + 0.05) / 0.05) ? "#ffffff" : "#000000"; }
+
+/* ---------- springs (damping ratio + response), interruptible ---------- */
 function springTo(obj, key, target, { velocity = 0, damping = 1, response = 0.35, settle = 0, onFrame, onDone } = {}) {
   cancelAnimationFrame(obj["_raf_" + key]);
   const k = Math.pow(2 * Math.PI / response, 2), c = 4 * Math.PI * damping / response;
   let v = velocity, last = performance.now();
   const step = now => {
     const dt = Math.min(0.032, (now - last) / 1000); last = now;
-    const x = obj[key];
-    const a = -k * (x - target) - c * v;
-    v += a * dt; obj[key] = x + v * dt;
+    const x = obj[key]; v += (-k * (x - target) - c * v) * dt; obj[key] = x + v * dt;
     onFrame && onFrame();
-    // `settle`: hand over early (e.g. once a page has all but left the screen) instead of crawling the last pixels.
     if ((settle && Math.abs(obj[key] - target) < settle) ||
-        (Math.abs(v) < 0.5 && Math.abs(obj[key] - target) < 0.5 * (key === "scale" ? 0.002 : 1))) {
+        (Math.abs(v) < 0.5 && Math.abs(obj[key] - target) < (key === "scale" ? 0.001 : 0.5))) {
       obj[key] = target; onFrame && onFrame(); obj["_raf_" + key] = 0; onDone && onDone(); return;
     }
     obj["_raf_" + key] = requestAnimationFrame(step);
@@ -130,88 +201,85 @@ function springTo(obj, key, target, { velocity = 0, damping = 1, response = 0.35
   obj["_raf_" + key] = requestAnimationFrame(step);
 }
 function stopSpring(obj, key) { cancelAnimationFrame(obj["_raf_" + key]); obj["_raf_" + key] = 0; }
-
-// The grid surface's live (presentation) values.
 const surf = { x: 0, scale: 1, opacity: 1 };
-function paint() {
-  grid.style.transform = `translate3d(${surf.x}px,0,0) scale(${surf.scale})`;
-  grid.style.opacity = surf.opacity;
-}
-
-// Apple's momentum projection: where a flick would come to rest.
+function paint() { grid.style.transform = `translate3d(${surf.x}px,0,0) scale(${surf.scale})`; grid.style.opacity = surf.opacity; }
 function project(v, rate = 0.99) { return (v / 1000) * rate / (1 - rate); }
-// Soft boundary: the further past the edge, the less it follows.
 function rubberband(o, dim, c = 0.55) { return (o * dim * c) / (dim + c * Math.abs(o)); }
 
-/* ======================= layout ======================= */
-// Biggest square buttons that all fit, for whatever shape the screen is.
+/* ---------- layout: biggest square tiles that all fit, any screen shape ---------- */
 function layout(n) {
   const W = stage.clientWidth, H = stage.clientHeight;
-  const gap = Math.max(5, Math.min(10, Math.round(Math.min(W, H) / 60)));
+  const gap = Math.max(8, Math.min(14, Math.round(Math.min(W, H) / 40)));
   let best = { cols: 1, size: 0 };
   for (let c = 1; c <= n; c++) {
     const r = Math.ceil(n / c);
     const size = Math.floor(Math.min((W - gap * (c - 1)) / c, (H - gap * (r - 1)) / r));
     if (size > best.size) best = { cols: c, size };
   }
-  const size = Math.max(36, Math.min(best.size, 220));
+  const size = Math.max(44, Math.min(best.size, 200));   // never below the 44 pt touch target
   grid.style.setProperty("--gap", gap + "px");
   grid.style.setProperty("--s", size + "px");
   grid.style.gridTemplateColumns = `repeat(${best.cols}, ${size}px)`;
   grid.style.gridAutoRows = size + "px";
 }
 
+// On the phone the header's back button does the job of the folder's "Back" tile, so it is left out.
+const shown = s => s.buttons.filter(b => b.tile !== "back");
+
 function build(s) {
   grid.innerHTML = ""; cells = {};
-  let last = s.buttons.length - 1;
-  while (last > 0 && s.buttons[last].empty) last--;
+  const list = shown(s);
+  let last = list.length - 1;
+  while (last > 0 && list[last].empty) last--;
   layout(last + 1);
-  for (const b of s.buttons.slice(0, last + 1)) {
-    const el = document.createElement("div");
-    el.className = "cell";
-    el.dataset.i = b.i;
-    el.innerHTML = '<img hidden alt=""><div class="icon"></div><div class="label"></div>';
+  for (const b of list.slice(0, last + 1)) {
+    const el = document.createElement("button");
+    el.className = "tile"; el.type = "button"; el.dataset.i = b.i;
+    el.innerHTML = '<img hidden alt=""><span class="icon" aria-hidden="true"></span><span class="label"></span>';
+    // Keyboard, Switch Control and VoiceOver activate with a click that has no pointer behind it.
+    el.addEventListener("click", e => { if (e.detail === 0 && !el.classList.contains("empty")) tapCell(el); });
     grid.appendChild(el);
     cells[b.i] = el;
   }
 }
 
 function renderChrome(s) {
-  document.getElementById("page").textContent = (s.folder ? "📁 " : "") + s.page;
-  // In a folder the way out is "Back"; there is no "next".
-  prevBtn.textContent = s.folder ? "‹ Back" : "‹";
-  prevBtn.setAttribute("aria-label", s.folder ? "Back" : "Previous page");
-  nextBtn.hidden = s.folder || s.pages < 2;
-  prevBtn.hidden = !s.folder && s.pages < 2;
-  const dots = document.getElementById("dots");
-  const want = s.folder ? 0 : (s.pages > 1 ? s.pages : 0);
-  if (dots.children.length !== want) {
-    dots.innerHTML = "";
-    for (let p = 1; p <= want; p++) {
-      const d = document.createElement("button");
-      d.setAttribute("aria-label", `Page ${p}`);
-      d.onclick = () => goTo(p);
-      dots.appendChild(d);
-    }
-  }
-  [...dots.children].forEach((d, i) => d.setAttribute("aria-current", String(i + 1 === s.pos)));
+  document.getElementById("title").textContent = s.page;
+  document.title = s.page + " – Deck";
+  backBtn.hidden = !s.folder;
+  document.getElementById("backLabel").textContent = parentTitle.length > 12 ? "Back" : parentTitle;
+  backBtn.setAttribute("aria-label", `Back to ${parentTitle}`);
+  const n = s.folder ? 0 : s.pages;
+  pager.hidden = n < 2;
+  if (pager.children.length !== n) { pager.innerHTML = ""; for (let p = 0; p < n; p++) pager.appendChild(document.createElement("i")); }
+  [...pager.children].forEach((d, i) => d.setAttribute("aria-current", String(i + 1 === s.pos)));
+  pager.setAttribute("aria-valuemax", String(Math.max(1, n)));
+  pager.setAttribute("aria-valuenow", String(s.pos));
+  pager.setAttribute("aria-valuetext", `Page ${s.pos} of ${n}: ${s.page}`);
 }
 
 function render(s) {
   state = s;
+  if (!s.folder) parentTitle = s.page;
   renderChrome(s);
-  const key = `${s.rows}x${s.cols}|${s.page}|${stage.clientWidth}x${stage.clientHeight}|${s.buttons.map(b => b.empty ? 0 : 1).join("")}`;
+  const key = `${s.rows}x${s.cols}|${s.page}|${stage.clientWidth}x${stage.clientHeight}|${shown(s).map(b => b.empty ? 0 : 1).join("")}`;
   if (key !== layoutKey) { layoutKey = key; build(s); }
-  for (const b of s.buttons) {
+  for (const b of shown(s)) {
     const el = cells[b.i]; if (!el) continue;
     el.classList.toggle("empty", !!b.empty);
+    el.tabIndex = b.empty ? -1 : 0;
     const icon = el.querySelector(".icon"), label = el.querySelector(".label"), img = el.querySelector("img");
-    if (b.empty) { icon.textContent = ""; label.textContent = ""; img.hidden = true; el.style.backgroundColor = ""; continue; }
+    if (b.empty) { icon.textContent = ""; label.textContent = ""; img.hidden = true; el.removeAttribute("aria-label"); continue; }
     if (icon.textContent !== (b.icon || "")) icon.textContent = b.icon || "";
-    icon.classList.toggle("small", /^[0-9—:%A-Za-z!.° ]+$/.test(b.icon || "") && (b.icon || "").length >= 3);
+    icon.classList.toggle("value", /^[0-9—:%A-Za-z!.°+-]+$/.test((b.icon || "").replace(/\s/g, "")) && (b.icon || "").length >= 3);
     if (label.textContent !== (b.label || "")) label.textContent = b.label || "";
-    el.style.backgroundColor = b.color || "";
+    const color = /^#[0-9a-f]{6}$/i.test(b.color || "") ? b.color : "#2b2f3a";
+    el.style.setProperty("--tile", color);
+    el.style.setProperty("--on-tile", b.img ? "#ffffff" : onColor(color));
     el.dataset.tile = b.tile || "";
+    // Screen readers: the label, plus a live value when the tile shows one (timer, volume, temperature…).
+    const spoken = [b.label, icon.classList.contains("value") ? b.icon : ""].filter(Boolean).join(", ");
+    el.setAttribute("aria-label", b.tile === "folder" ? `${spoken}, folder` : spoken || "Button");
     if (b.img) {
       const v = b.tile === "nowplaying" ? s.art : "static";
       if (artVersion[b.i] !== v + layoutKey) { artVersion[b.i] = v + layoutKey; img.src = `/api/img?i=${b.i}&t=${encodeURIComponent(token)}&v=${encodeURIComponent(v)}`; }
@@ -220,47 +288,33 @@ function render(s) {
   }
 }
 
-/* ======================= page transitions ======================= */
-// Slides keep their direction (next comes in from the right and leaves to the left);
-// folders zoom out of the button that opened them and back into it.
+/* ---------- page changes: slides keep their direction; folders open from their tile ---------- */
 let busy = false, folderOrigin = null;
+async function fetchState() { const r = await api("/api/state"); if (r.status === 403) throw new Error("forbidden"); return r.json(); }
 
-async function fetchState() {
-  const r = await api("/api/state");
-  if (r.status === 403) throw new Error("forbidden");
-  return r.json();
-}
-
-async function changePage(navPath, dir /* -1 next, +1 prev */, velocity = 0) {
+async function changePage(navPath, dir, velocity = 0, animate = true) {
   if (busy) return;
-  busy = true;
-  buzz(8);
+  busy = true; buzz(8);
   const W = stage.clientWidth;
   const nav = api(navPath, "POST").then(fetchState).catch(() => null);
+  if (!animate) { const s = await nav; if (s) render(s); busy = false; return; }
   if (reduceMotion.matches) {
     springTo(surf, "opacity", 0, { response: 0.18, onFrame: paint });
-    const s = await nav;
-    if (s) render(s);
+    const s = await nav; if (s) render(s);
     surf.x = 0; surf.scale = 1;
     springTo(surf, "opacity", 1, { response: 0.22, onFrame: paint, onDone: () => (busy = false) });
     return;
   }
-  // Out: continue in the gesture's direction, carrying its speed.
   await new Promise(res => springTo(surf, "x", dir * W, { velocity, response: 0.26, settle: W * 0.04, onFrame: paint, onDone: res }));
-  const s = await nav;
-  if (s) render(s);
-  // In: enters from the opposite side, settling without overshoot.
+  const s = await nav; if (s) render(s);
   surf.x = -dir * W * 0.6; surf.opacity = 1; paint();
-  busy = false;   // input is live again while it settles: it can be grabbed mid-flight
+  busy = false;
   springTo(surf, "x", 0, { response: 0.36, onFrame: paint });
 }
 
-/* `before` is the request that changes the page (opening the folder / going back); the new page is
-   fetched only after it has finished, so the zoom always shows the right content. */
 async function zoomTo(before, intoFolder) {
   if (busy) return;
   busy = true;
-  const s0 = state;
   const nav = Promise.resolve(before).then(fetchState).catch(() => null);
   if (reduceMotion.matches) {
     springTo(surf, "opacity", 0, { response: 0.18, onFrame: paint });
@@ -268,142 +322,158 @@ async function zoomTo(before, intoFolder) {
     springTo(surf, "opacity", 1, { response: 0.22, onFrame: paint, onDone: () => (busy = false) });
     return;
   }
-  // Fade the current page while the next one is fetched.
   springTo(surf, "opacity", 0, { response: 0.16, onFrame: paint });
   springTo(surf, "scale", intoFolder ? 1.06 : 0.94, { response: 0.2, onFrame: paint });
-  const s = await nav;
-  if (s) render(s);
-  const r = stage.getBoundingClientRect();
-  const o = folderOrigin;
+  const s = await nav; if (s) render(s);
+  const r = stage.getBoundingClientRect(), o = folderOrigin;
   grid.style.transformOrigin = o ? `${o.x - r.left}px ${o.y - r.top}px` : "50% 50%";
-  surf.scale = intoFolder ? 0.35 : 1.12; surf.opacity = 0; paint();
+  surf.scale = intoFolder ? 0.35 : 1.12; surf.opacity = 0; surf.x = 0; paint();
   busy = false;
   springTo(surf, "scale", 1, { response: 0.38, onFrame: paint, onDone: () => { if (!intoFolder) folderOrigin = null; } });
   springTo(surf, "opacity", 1, { response: 0.24, onFrame: paint });
-  if (!intoFolder && s0 && !s0.folder) folderOrigin = null;
 }
 
-function goNext(v) { if (state && !state.folder && state.pages > 1) changePage("/api/nav?dir=next", -1, v); else springBack(v); }
-function goPrev(v) {
+const canNext = () => state && !state.folder && state.pages > 1;
+const canPrev = () => state && (state.folder || state.pages > 1);
+function goNext(v = 0) { if (canNext()) changePage("/api/nav?dir=next", -1, v); else springBack(v); }
+function goPrev(v = 0) {
   if (state && state.folder) zoomTo(api("/api/nav?dir=back", "POST"), false);
-  else if (state && state.pages > 1) changePage("/api/nav?dir=prev", +1, v);
-  else springBack(v);
-}
-function goTo(p) {
-  if (!state || state.folder || p === state.pos) return;
-  changePage(`/api/nav?dir=goto:${p}`, p > state.pos ? -1 : +1);
+  else if (canPrev()) changePage("/api/nav?dir=prev", +1, v); else springBack(v);
 }
 function springBack(v = 0) { springTo(surf, "x", 0, { velocity: v, response: 0.32, onFrame: paint }); }
+backBtn.onclick = () => goPrev();
 
-prevBtn.onclick = () => goPrev(0);
-nextBtn.onclick = () => goNext(0);
+/* ---------- page control: tap either side of the current dot, or scrub along it ---------- */
+let scrub = null;
+function dotAt(clientX) {
+  const dots = [...pager.children]; if (!dots.length) return 1;
+  let best = 0, d = Infinity;
+  dots.forEach((el, i) => { const r = el.getBoundingClientRect(); const dd = Math.abs(clientX - (r.left + r.width / 2)); if (dd < d) { d = dd; best = i; } });
+  return best + 1;
+}
+pager.addEventListener("pointerdown", e => {
+  if (!state || state.folder) return;
+  pager.setPointerCapture(e.pointerId);
+  scrub = { x0: e.clientX, moved: false, page: state.pos };
+});
+pager.addEventListener("pointermove", e => {
+  if (!scrub) return;
+  if (Math.abs(e.clientX - scrub.x0) > 8) scrub.moved = true;
+  if (!scrub.moved) return;
+  // Scrubbing moves through pages without the slide (page-controls.md › Mobile (iOS, iPadOS)).
+  const p = dotAt(e.clientX);
+  if (p !== scrub.page && !busy) { scrub.page = p; changePage(`/api/nav?dir=goto:${p}`, 0, 0, false); }
+});
+pager.addEventListener("pointerup", e => {
+  if (!scrub) return;
+  const s = scrub; scrub = null;
+  if (s.moved) return;
+  const cur = pager.children[state.pos - 1];
+  if (!cur) return;
+  const r = cur.getBoundingClientRect();
+  if (e.clientX < r.left) goPrev(); else if (e.clientX > r.right) goNext();
+});
+pager.addEventListener("pointercancel", () => (scrub = null));
+pager.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); goNext(); }
+  if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); goPrev(); }
+});
 
-/* ======================= touch: tap, hold and swipe ======================= */
-// Highlight on touch-down (instant). A tap fires on release; holding past HOLD_MS presses and holds
-// (push-to-talk). Moving more than SLOP px cancels the press and becomes a page swipe instead.
+/* ---------- tiles: highlight on touch-down, fire on release, hold to hold, swipe for pages ---------- */
 const SLOP = 10, HOLD_MS = 140;
 let g = null;
 
+function tapCell(cell) {
+  const i = +cell.dataset.i;
+  buzz(10);
+  afterPress(cell, send(i, true).then(() => send(i, false)));
+}
+function afterPress(cell, pressed) {
+  if (surf.x !== 0) springBack();
+  if (cell.dataset.tile === "folder") {
+    const r = cell.getBoundingClientRect();
+    folderOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    zoomTo(pressed, true);
+  } else if (cell.dataset.tile === "back") zoomTo(pressed, false);
+  else setTimeout(refresh, 160);
+}
+
 grid.addEventListener("pointerdown", e => {
   if (g || busy) return;
-  // Grab the surface where it is, even mid-animation.
   stopSpring(surf, "x");
-  const cell = e.target.closest(".cell");
+  const cell = e.target.closest(".tile");
   g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, startX: surf.x, mode: "pending", cell: null, index: -1,
         sent: false, hist: [{ t: e.timeStamp, x: e.clientX }], timer: 0 };
   grid.setPointerCapture(e.pointerId);
   if (cell && !cell.classList.contains("empty")) {
     g.cell = cell; g.index = +cell.dataset.i;
     cell.classList.add("down");
-    g.timer = setTimeout(() => {
-      if (g && g.mode === "pending" && g.cell) { g.sent = true; buzz(10); send(g.index, true); }
-    }, HOLD_MS);
+    g.timer = setTimeout(() => { if (g && g.mode === "pending" && g.cell) { g.sent = true; buzz(10); send(g.index, true); } }, HOLD_MS);
   }
 });
-
 grid.addEventListener("pointermove", e => {
   if (!g || e.pointerId !== g.id) return;
   const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
   g.hist.push({ t: e.timeStamp, x: e.clientX });
   while (g.hist.length > 2 && e.timeStamp - g.hist[0].t > 100) g.hist.shift();
   if (g.mode === "pending" && (Math.abs(dx) > SLOP || Math.abs(dy) > SLOP)) {
-    // Intent is clear: cancel the press (and release it if it was already held).
     clearTimeout(g.timer);
     if (g.cell) g.cell.classList.remove("down");
     if (g.sent) { send(g.index, false); g.sent = false; }
     g.mode = Math.abs(dx) > Math.abs(dy) ? "swipe" : "cancel";
-    g.x0 = e.clientX - Math.sign(dx) * SLOP; // no jump when tracking starts
+    g.x0 = e.clientX - Math.sign(dx) * SLOP;
   }
   if (g.mode === "swipe") {
     const W = stage.clientWidth;
     let x = g.startX + (e.clientX - g.x0);
-    // Where there is nothing to swipe to, resist instead of moving freely.
-    const canNext = state && !state.folder && state.pages > 1;
-    const canPrev = state && (state.folder || state.pages > 1);
-    if ((x < 0 && !canNext) || (x > 0 && !canPrev)) x = rubberband(x, W);
-    surf.x = x;
-    surf.opacity = 1 - Math.min(0.35, Math.abs(x) / W * 0.5);   // hint where it's going
-    paint();
+    if ((x < 0 && !canNext()) || (x > 0 && !canPrev())) x = rubberband(x, W);
+    surf.x = x; surf.opacity = 1 - Math.min(0.35, Math.abs(x) / W * 0.5); paint();
   }
 });
-
 function velocityX() {
   if (!g || g.hist.length < 2) return 0;
-  const a = g.hist[0], b = g.hist[g.hist.length - 1];
-  const dt = (b.t - a.t) / 1000;
+  const a = g.hist[0], b = g.hist[g.hist.length - 1], dt = (b.t - a.t) / 1000;
   return dt > 0 ? (b.x - a.x) / dt : 0;
 }
-
 function endGesture(e, cancelled) {
   if (!g || e.pointerId !== g.id) return;
+  const v = velocityX();
   const cur = g; g = null;
   clearTimeout(cur.timer);
   if (cur.cell) cur.cell.classList.remove("down");
   if (cur.mode === "pending" && cur.cell && !cancelled) {
-    // Tap (or end of a hold): make sure down and up arrive in order.
     let pressed;
     if (cur.sent) pressed = send(cur.index, false);
     else { buzz(10); pressed = send(cur.index, true).then(() => send(cur.index, false)); }
-    if (surf.x !== 0) springBack();   // a tap that grabbed a settling page lets it finish settling
-    if (cur.cell.dataset.tile === "folder") {
-      const r = cur.cell.getBoundingClientRect();
-      folderOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      zoomTo(pressed, true);
-    } else if (cur.cell.dataset.tile === "back") {
-      zoomTo(pressed, false);
-    } else setTimeout(refresh, 160);
+    afterPress(cur.cell, pressed);
     return;
   }
   if (cur.sent) send(cur.index, false);
   if (cur.mode !== "swipe") { if (surf.x !== 0) springBack(); return; }
-  const v = velocityX();
-  const W = stage.clientWidth;
-  const projected = surf.x + project(v);
+  const W = stage.clientWidth, projected = surf.x + project(v);
   springTo(surf, "opacity", 1, { response: 0.3, onFrame: paint });
-  if (projected < -W * 0.4) goNext(v);
-  else if (projected > W * 0.4) goPrev(v);
-  else springBack(v);
+  if (projected < -W * 0.4) goNext(v); else if (projected > W * 0.4) goPrev(v); else springBack(v);
 }
 grid.addEventListener("pointerup", e => endGesture(e, false));
 grid.addEventListener("pointercancel", e => endGesture(e, true));
 grid.addEventListener("contextmenu", e => e.preventDefault());
 
-/* ======================= live state ======================= */
-let failures = 0, statusTimer = 0;
-function showStatus(text) {
-  clearTimeout(statusTimer);
-  if (text) { statusEl.textContent = text; statusEl.classList.add("show"); }
-  else statusTimer = setTimeout(() => statusEl.classList.remove("show"), 200);
+/* ---------- live state ---------- */
+let failures = 0, noticeTimer = 0;
+function showNotice(text) {
+  clearTimeout(noticeTimer);
+  if (text) { notice.textContent = text; notice.classList.add("show"); }
+  else noticeTimer = setTimeout(() => notice.classList.remove("show"), 200);
 }
 function refresh() {
   if (busy || (g && g.mode === "swipe")) return Promise.resolve();
-  return fetchState().then(s => { failures = 0; showStatus(""); render(s); })
+  return fetchState().then(s => { failures = 0; showNotice(""); render(s); })
     .catch(err => {
-      if (err && err.message === "forbidden") { showStatus("This link is no longer valid. Scan the QR code in PeriphHub again."); return; }
-      if (++failures > 2) showStatus("Can't reach PeriphHub. Is the PC on and on the same Wi-Fi?");
+      if (err && err.message === "forbidden") { showNotice("This link has expired. Scan the QR code in PeriphHub again."); return; }
+      if (++failures > 2) showNotice("Can't reach PeriphHub. Check the PC is on and on the same Wi-Fi.");
     });
 }
-showStatus("Connecting…");
+showNotice("Connecting…");
 refresh();
 setInterval(refresh, 1000);
 let resizeTimer;
