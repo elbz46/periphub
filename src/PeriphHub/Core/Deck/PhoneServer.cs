@@ -130,11 +130,32 @@ public sealed class PhoneServer
         }
     }
 
+    private static (string status, string type, byte[] body)? StaticFile(string path)
+    {
+        var name = path switch
+        {
+            "/favicon.ico" => "favicon.ico",
+            "/apple-touch-icon.png" or "/apple-touch-icon-precomposed.png" => "apple-touch-icon.png",
+            "/icons/icon-192.png" => "icon-192.png",
+            "/icons/icon-512.png" => "icon-512.png",
+            "/icons/icon-maskable-512.png" => "icon-maskable-512.png",
+            _ => null,
+        };
+        if (name == null) return null;
+        using var s = typeof(PhoneServer).Assembly.GetManifestResourceStream("web/" + name);
+        if (s == null) return null;
+        using var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return ("200 OK", name.EndsWith(".ico") ? "image/x-icon" : "image/png", ms.ToArray());
+    }
+
     private (string status, string type, byte[] body) Route(string method, string path, System.Collections.Specialized.NameValueCollection q)
     {
         var token = DeckStore.Config.PhoneToken;
         bool ok = token.Length > 0 && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(q["t"] ?? ""), Encoding.UTF8.GetBytes(token));
         static (string, string, byte[]) Text(string status, string text) => (status, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(text));
+        // Icons are public (browsers fetch them without the pairing code); everything else needs it.
+        if (method == "GET" && StaticFile(path) is { } file) return file;
         if (!ok) return Text("403 Forbidden", "Scan the QR code shown in PeriphHub › Control deck › Phone.");
         var deck = Deck;
         if (deck == null) return Text("503 Service Unavailable", "Deck not ready");
@@ -144,8 +165,30 @@ public sealed class PhoneServer
         switch (path)
         {
             case "/":
-                using (var s = typeof(PhoneServer).Assembly.GetManifestResourceStream("phone.html")!)
-                using (var ms = new MemoryStream()) { s.CopyTo(ms); return ("200 OK", "text/html; charset=utf-8", ms.ToArray()); }
+            {
+                using var s = typeof(PhoneServer).Assembly.GetManifestResourceStream("phone.html")!;
+                using var reader = new StreamReader(s);
+                var html = reader.ReadToEnd().Replace("<!--MANIFEST-->",
+                    $"<link rel=\"manifest\" href=\"/manifest.webmanifest?t={Uri.EscapeDataString(token)}\">");
+                return ("200 OK", "text/html; charset=utf-8", Encoding.UTF8.GetBytes(html));
+            }
+            case "/manifest.webmanifest":
+            {
+                // Home-screen app: opens full screen, keeps the pairing code in its start address.
+                var manifest = new
+                {
+                    name = "PeriphHub Deck", short_name = "Deck", id = "/periphhub-deck",
+                    start_url = $"/?t={Uri.EscapeDataString(token)}", scope = "/", display = "standalone", orientation = "any",
+                    background_color = "#14161b", theme_color = "#14161b",
+                    icons = new object[]
+                    {
+                        new { src = "/icons/icon-192.png", sizes = "192x192", type = "image/png", purpose = "any" },
+                        new { src = "/icons/icon-512.png", sizes = "512x512", type = "image/png", purpose = "any" },
+                        new { src = "/icons/icon-maskable-512.png", sizes = "512x512", type = "image/png", purpose = "maskable" },
+                    },
+                };
+                return ("200 OK", "application/manifest+json", JsonSerializer.SerializeToUtf8Bytes(manifest));
+            }
             case "/api/state":
                 return ("200 OK", "application/json", JsonSerializer.SerializeToUtf8Bytes(Ui(deck.PhoneState)));
             case "/api/press" when method == "POST" && int.TryParse(q["i"], out var i):

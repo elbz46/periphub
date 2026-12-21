@@ -15,7 +15,7 @@
     <AssemblyName>PeriphHub</AssemblyName>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.6.1</Version>
+    <Version>0.6.2</Version>
     <Product>PeriphHub</Product>
     <Description>One app for all your mice, keyboards, headsets and laptop lighting.</Description>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -40,6 +40,7 @@
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
     <EmbeddedResource Include="Assets\phone.html" LogicalName="phone.html" />
+    <EmbeddedResource Include="Assets\web\*" LogicalName="web/%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
