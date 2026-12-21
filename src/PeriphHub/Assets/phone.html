@@ -15,61 +15,138 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!--MANIFEST-->
 <style>
-  :root { --bg:#14161b; --fg:#eef0f5; --muted:#8a91a1; --cell:#2b2f3a; }
+  :root { --bg:#14161b; --fg:#eef0f5; --muted:#8a91a1; --cell:#2b2f3a; --chrome:#262a33; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; height:100%; background:var(--bg); color:var(--fg);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior:none; }
-  body { display:flex; flex-direction:column;
-    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  body { display:flex; flex-direction:column; overflow:hidden; touch-action:manipulation;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+
+  /* ---------- header: where am I / how do I get out ---------- */
   header { display:flex; align-items:center; gap:8px; padding:2px 2px 10px; }
-  header button { background:#262a33; color:var(--fg); border:0; border-radius:10px; width:44px; height:38px; font-size:18px; }
-  header .name { flex:1; text-align:center; font-weight:600; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  header .pos { color:var(--muted); font-weight:400; font-size:13px; margin-left:6px; }
-  #grid { flex:1; display:grid; gap:var(--gap, 8px); min-height:0; overflow:hidden;
-    justify-content:center; align-content:center; --s:80px; }
-  @media (orientation: landscape) and (max-height: 500px) {
-    header { padding-bottom:6px; }
-    header button { height:32px; width:40px; }
-    header .name { font-size:14px; }
-  }
+  header button { background:var(--chrome); color:var(--fg); border:0; border-radius:10px; min-width:44px; height:38px;
+    font:600 17px/1 system-ui, -apple-system, sans-serif; padding:0 12px; cursor:pointer;
+    transition:transform 180ms cubic-bezier(.2,.9,.3,1), filter 180ms ease; }
+  header button:active { transform:scale(.94); filter:brightness(1.35); transition-duration:80ms; }
+  header button[hidden] { display:block; visibility:hidden; }
+  header .name { flex:1; text-align:center; font-weight:650; font-size:17px; letter-spacing:-0.01em;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* ---------- the button grid (moves as one surface when changing page) ---------- */
+  #stage { flex:1; min-height:0; position:relative; overflow:hidden; }
+  #grid { position:absolute; inset:0; display:grid; gap:var(--gap, 8px);
+    justify-content:center; align-content:center; --s:80px; transform-origin:50% 50%; }
   .cell { position:relative; border-radius:calc(var(--s) * .18); background:var(--cell); display:flex; flex-direction:column;
-    align-items:center; justify-content:center; overflow:hidden; user-select:none; -webkit-user-select:none;
-    touch-action:none; transition:transform .06s ease, filter .06s ease; min-height:0; }
+    align-items:center; justify-content:center; overflow:hidden; user-select:none; -webkit-user-select:none; min-height:0;
+    /* release: ease back gently; colour changes (mic muted, light on) ease in */
+    transition:transform 260ms cubic-bezier(.2,.9,.3,1), filter 260ms ease, background-color 220ms ease; }
   .cell.empty { background:#1c1f26; }
-  .cell.down { transform:scale(.93); filter:brightness(1.25); }
+  .cell.down { transform:scale(.94); filter:brightness(1.28); transition-duration:70ms, 70ms, 220ms; }
   .cell img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.6; pointer-events:none; }
   .cell .icon { position:relative; font-size:calc(var(--s) * .36); line-height:1.1; text-align:center; padding:0 4px; }
-  .cell .icon.small { font-size:calc(var(--s) * .24); font-variant-numeric:tabular-nums; font-weight:600; }
-  .cell .label { position:relative; font-size:clamp(9px, calc(var(--s) * .14), 16px); margin-top:4px; padding:0 6px; max-width:100%;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#e8eaf0; }
-  #status { color:var(--muted); font-size:12px; text-align:center; padding-top:8px; min-height:20px; }
+  .cell .icon.small { font-size:calc(var(--s) * .24); font-variant-numeric:tabular-nums; font-weight:650; letter-spacing:-0.01em; }
+  .cell .label { position:relative; font-size:clamp(9px, calc(var(--s) * .14), 16px); letter-spacing:.01em; margin-top:4px;
+    padding:0 6px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#e8eaf0; }
+
+  /* ---------- page dots: where am I, where can I go ---------- */
+  #dots { display:flex; justify-content:center; align-items:center; gap:2px; height:26px; padding-top:4px; }
+  #dots button { width:22px; height:22px; border:0; background:none; padding:0; cursor:pointer; display:grid; place-items:center; }
+  #dots button::after { content:""; width:7px; height:7px; border-radius:50%; background:#4a505e;
+    transition:background-color 200ms ease, transform 200ms ease; }
+  #dots button[aria-current="true"]::after { background:var(--fg); transform:scale(1.15); }
+
+  /* ---------- connection notice: floating material, takes no space when all is well ---------- */
+  #status { position:fixed; left:50%; bottom:max(14px, env(safe-area-inset-bottom)); transform:translate(-50%, 12px) scale(.96);
+    max-width:calc(100% - 32px); padding:9px 14px; border-radius:14px; font-size:13px; font-weight:500; letter-spacing:.01em;
+    color:#fff; background:rgba(40,44,54,.72); backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(255,255,255,.12); box-shadow:0 8px 28px rgba(0,0,0,.35);
+    opacity:0; pointer-events:none; transition:opacity 220ms ease, transform 260ms cubic-bezier(.2,.9,.3,1); }
+  #status.show { opacity:1; transform:translate(-50%, 0) scale(1); }
+
+  @media (orientation: landscape) and (max-height: 500px) {
+    header { padding-bottom:6px; }
+    header button { height:32px; }
+    header .name { font-size:15px; }
+    #dots { height:20px; padding-top:2px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cell, .cell.down, header button, header button:active { transform:none !important; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    #status { background:#2a2e38; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  }
+  @media (prefers-contrast: more) {
+    .cell { box-shadow:inset 0 0 0 1px rgba(255,255,255,.55); }
+    header button { box-shadow:inset 0 0 0 1px rgba(255,255,255,.55); }
+    #status { background:#000; border-color:#fff; backdrop-filter:none; }
+  }
 </style>
 </head>
 <body>
 <header>
   <button id="prev" aria-label="Previous page">‹</button>
-  <div class="name"><span id="page">Deck</span><span class="pos" id="pos"></span></div>
+  <div class="name" id="page" aria-live="polite">Deck</div>
   <button id="next" aria-label="Next page">›</button>
 </header>
-<div id="grid"></div>
-<div id="status">Connecting…</div>
+<div id="stage"><div id="grid"></div></div>
+<nav id="dots" aria-label="Pages"></nav>
+<div id="status" role="status">Connecting…</div>
 <script>
+"use strict";
 const token = new URLSearchParams(location.search).get("t") || "";
+const stage = document.getElementById("stage");
 const grid = document.getElementById("grid");
-const status = document.getElementById("status");
-let layoutKey = "", cells = {}, artVersion = {};
+const statusEl = document.getElementById("status");
+const prevBtn = document.getElementById("prev"), nextBtn = document.getElementById("next");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let state = null, layoutKey = "", cells = {}, artVersion = {};
 
 function api(path, method) {
   return fetch(path + (path.includes("?") ? "&" : "?") + "t=" + encodeURIComponent(token), { method: method || "GET", cache: "no-store" });
 }
-function press(i, down) { api(`/api/press?i=${i}&d=${down ? 1 : 0}`, "POST").catch(() => {}); }
-document.getElementById("prev").onclick = () => api("/api/nav?dir=prev", "POST").then(refresh);
-document.getElementById("next").onclick = () => api("/api/nav?dir=next", "POST").then(refresh);
+function send(i, down) { return api(`/api/press?i=${i}&d=${down ? 1 : 0}`, "POST").catch(() => {}); }
+function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
-/* Works in portrait and landscape, on phones and tablets: find the number of columns that gives the
-   biggest square buttons with every button visible, then size the grid exactly. */
+/* ======================= springs (Apple's damping ratio + response) ======================= */
+// A critically damped spring (damping 1) settles without overshoot; < 1 adds bounce.
+// Springs start from the live value and keep velocity, so any motion can be grabbed and redirected.
+function springTo(obj, key, target, { velocity = 0, damping = 1, response = 0.35, settle = 0, onFrame, onDone } = {}) {
+  cancelAnimationFrame(obj["_raf_" + key]);
+  const k = Math.pow(2 * Math.PI / response, 2), c = 4 * Math.PI * damping / response;
+  let v = velocity, last = performance.now();
+  const step = now => {
+    const dt = Math.min(0.032, (now - last) / 1000); last = now;
+    const x = obj[key];
+    const a = -k * (x - target) - c * v;
+    v += a * dt; obj[key] = x + v * dt;
+    onFrame && onFrame();
+    // `settle`: hand over early (e.g. once a page has all but left the screen) instead of crawling the last pixels.
+    if ((settle && Math.abs(obj[key] - target) < settle) ||
+        (Math.abs(v) < 0.5 && Math.abs(obj[key] - target) < 0.5 * (key === "scale" ? 0.002 : 1))) {
+      obj[key] = target; onFrame && onFrame(); obj["_raf_" + key] = 0; onDone && onDone(); return;
+    }
+    obj["_raf_" + key] = requestAnimationFrame(step);
+  };
+  obj["_raf_" + key] = requestAnimationFrame(step);
+}
+function stopSpring(obj, key) { cancelAnimationFrame(obj["_raf_" + key]); obj["_raf_" + key] = 0; }
+
+// The grid surface's live (presentation) values.
+const surf = { x: 0, scale: 1, opacity: 1 };
+function paint() {
+  grid.style.transform = `translate3d(${surf.x}px,0,0) scale(${surf.scale})`;
+  grid.style.opacity = surf.opacity;
+}
+
+// Apple's momentum projection: where a flick would come to rest.
+function project(v, rate = 0.99) { return (v / 1000) * rate / (1 - rate); }
+// Soft boundary: the further past the edge, the less it follows.
+function rubberband(o, dim, c = 0.55) { return (o * dim * c) / (dim + c * Math.abs(o)); }
+
+/* ======================= layout ======================= */
+// Biggest square buttons that all fit, for whatever shape the screen is.
 function layout(n) {
-  const W = grid.clientWidth, H = grid.clientHeight;
+  const W = stage.clientWidth, H = stage.clientHeight;
   const gap = Math.max(5, Math.min(10, Math.round(Math.min(W, H) / 60)));
   let best = { cols: 1, size: 0 };
   for (let c = 1; c <= n; c++) {
@@ -82,46 +159,59 @@ function layout(n) {
   grid.style.setProperty("--s", size + "px");
   grid.style.gridTemplateColumns = `repeat(${best.cols}, ${size}px)`;
   grid.style.gridAutoRows = size + "px";
-  grid.style.gridTemplateRows = "";
 }
 
 function build(s) {
   grid.innerHTML = ""; cells = {};
-  // Keep the deck's order; drop trailing empty slots so the buttons can be as large as possible.
   let last = s.buttons.length - 1;
   while (last > 0 && s.buttons[last].empty) last--;
   layout(last + 1);
   for (const b of s.buttons.slice(0, last + 1)) {
     const el = document.createElement("div");
     el.className = "cell";
+    el.dataset.i = b.i;
     el.innerHTML = '<img hidden alt=""><div class="icon"></div><div class="label"></div>';
-    let isDown = false;
-    const down = e => { e.preventDefault(); if (el.classList.contains("empty")) return; isDown = true; el.classList.add("down"); if (navigator.vibrate) navigator.vibrate(12); press(b.i, true); };
-    const up = e => { e.preventDefault(); if (!isDown) return; isDown = false; el.classList.remove("down"); press(b.i, false); setTimeout(refresh, 150); };
-    el.addEventListener("pointerdown", down);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
-    el.addEventListener("pointerleave", up);
-    el.addEventListener("contextmenu", e => e.preventDefault());
     grid.appendChild(el);
     cells[b.i] = el;
   }
 }
 
-function render(s) {
+function renderChrome(s) {
   document.getElementById("page").textContent = (s.folder ? "📁 " : "") + s.page;
-  document.getElementById("pos").textContent = !s.folder && s.pages > 1 ? `${s.pos}/${s.pages}` : "";
-  const key = `${s.rows}x${s.cols}|${s.page}|${window.innerWidth}x${window.innerHeight}|${s.buttons.map(b => b.empty ? 0 : 1).join("")}`;
+  // In a folder the way out is "Back"; there is no "next".
+  prevBtn.textContent = s.folder ? "‹ Back" : "‹";
+  prevBtn.setAttribute("aria-label", s.folder ? "Back" : "Previous page");
+  nextBtn.hidden = s.folder || s.pages < 2;
+  prevBtn.hidden = !s.folder && s.pages < 2;
+  const dots = document.getElementById("dots");
+  const want = s.folder ? 0 : (s.pages > 1 ? s.pages : 0);
+  if (dots.children.length !== want) {
+    dots.innerHTML = "";
+    for (let p = 1; p <= want; p++) {
+      const d = document.createElement("button");
+      d.setAttribute("aria-label", `Page ${p}`);
+      d.onclick = () => goTo(p);
+      dots.appendChild(d);
+    }
+  }
+  [...dots.children].forEach((d, i) => d.setAttribute("aria-current", String(i + 1 === s.pos)));
+}
+
+function render(s) {
+  state = s;
+  renderChrome(s);
+  const key = `${s.rows}x${s.cols}|${s.page}|${stage.clientWidth}x${stage.clientHeight}|${s.buttons.map(b => b.empty ? 0 : 1).join("")}`;
   if (key !== layoutKey) { layoutKey = key; build(s); }
   for (const b of s.buttons) {
     const el = cells[b.i]; if (!el) continue;
     el.classList.toggle("empty", !!b.empty);
     const icon = el.querySelector(".icon"), label = el.querySelector(".label"), img = el.querySelector("img");
-    if (b.empty) { icon.textContent = ""; label.textContent = ""; img.hidden = true; el.style.background = ""; continue; }
-    icon.textContent = b.icon || "";
-    icon.classList.toggle("small", /^[0-9—:%A-Za-z!. ]+$/.test(b.icon || "") && (b.icon || "").length >= 3);
-    label.textContent = b.label || "";
-    el.style.background = b.color || "";
+    if (b.empty) { icon.textContent = ""; label.textContent = ""; img.hidden = true; el.style.backgroundColor = ""; continue; }
+    if (icon.textContent !== (b.icon || "")) icon.textContent = b.icon || "";
+    icon.classList.toggle("small", /^[0-9—:%A-Za-z!.° ]+$/.test(b.icon || "") && (b.icon || "").length >= 3);
+    if (label.textContent !== (b.label || "")) label.textContent = b.label || "";
+    el.style.backgroundColor = b.color || "";
+    el.dataset.tile = b.tile || "";
     if (b.img) {
       const v = b.tile === "nowplaying" ? s.art : "static";
       if (artVersion[b.i] !== v + layoutKey) { artVersion[b.i] = v + layoutKey; img.src = `/api/img?i=${b.i}&t=${encodeURIComponent(token)}&v=${encodeURIComponent(v)}`; }
@@ -130,14 +220,190 @@ function render(s) {
   }
 }
 
-let failures = 0;
-function refresh() {
-  return api("/api/state").then(r => {
-    if (r.status === 403) { status.textContent = "This link is no longer valid. Scan the QR code in PeriphHub again."; throw 0; }
-    return r.json();
-  }).then(s => { failures = 0; status.textContent = ""; render(s); })
-    .catch(() => { if (++failures > 2) status.textContent = "Can't reach PeriphHub. Is the PC on and on the same Wi-Fi?"; });
+/* ======================= page transitions ======================= */
+// Slides keep their direction (next comes in from the right and leaves to the left);
+// folders zoom out of the button that opened them and back into it.
+let busy = false, folderOrigin = null;
+
+async function fetchState() {
+  const r = await api("/api/state");
+  if (r.status === 403) throw new Error("forbidden");
+  return r.json();
 }
+
+async function changePage(navPath, dir /* -1 next, +1 prev */, velocity = 0) {
+  if (busy) return;
+  busy = true;
+  buzz(8);
+  const W = stage.clientWidth;
+  const nav = api(navPath, "POST").then(fetchState).catch(() => null);
+  if (reduceMotion.matches) {
+    springTo(surf, "opacity", 0, { response: 0.18, onFrame: paint });
+    const s = await nav;
+    if (s) render(s);
+    surf.x = 0; surf.scale = 1;
+    springTo(surf, "opacity", 1, { response: 0.22, onFrame: paint, onDone: () => (busy = false) });
+    return;
+  }
+  // Out: continue in the gesture's direction, carrying its speed.
+  await new Promise(res => springTo(surf, "x", dir * W, { velocity, response: 0.26, settle: W * 0.04, onFrame: paint, onDone: res }));
+  const s = await nav;
+  if (s) render(s);
+  // In: enters from the opposite side, settling without overshoot.
+  surf.x = -dir * W * 0.6; surf.opacity = 1; paint();
+  busy = false;   // input is live again while it settles: it can be grabbed mid-flight
+  springTo(surf, "x", 0, { response: 0.36, onFrame: paint });
+}
+
+/* `before` is the request that changes the page (opening the folder / going back); the new page is
+   fetched only after it has finished, so the zoom always shows the right content. */
+async function zoomTo(before, intoFolder) {
+  if (busy) return;
+  busy = true;
+  const s0 = state;
+  const nav = Promise.resolve(before).then(fetchState).catch(() => null);
+  if (reduceMotion.matches) {
+    springTo(surf, "opacity", 0, { response: 0.18, onFrame: paint });
+    const s = await nav; if (s) render(s);
+    springTo(surf, "opacity", 1, { response: 0.22, onFrame: paint, onDone: () => (busy = false) });
+    return;
+  }
+  // Fade the current page while the next one is fetched.
+  springTo(surf, "opacity", 0, { response: 0.16, onFrame: paint });
+  springTo(surf, "scale", intoFolder ? 1.06 : 0.94, { response: 0.2, onFrame: paint });
+  const s = await nav;
+  if (s) render(s);
+  const r = stage.getBoundingClientRect();
+  const o = folderOrigin;
+  grid.style.transformOrigin = o ? `${o.x - r.left}px ${o.y - r.top}px` : "50% 50%";
+  surf.scale = intoFolder ? 0.35 : 1.12; surf.opacity = 0; paint();
+  busy = false;
+  springTo(surf, "scale", 1, { response: 0.38, onFrame: paint, onDone: () => { if (!intoFolder) folderOrigin = null; } });
+  springTo(surf, "opacity", 1, { response: 0.24, onFrame: paint });
+  if (!intoFolder && s0 && !s0.folder) folderOrigin = null;
+}
+
+function goNext(v) { if (state && !state.folder && state.pages > 1) changePage("/api/nav?dir=next", -1, v); else springBack(v); }
+function goPrev(v) {
+  if (state && state.folder) zoomTo(api("/api/nav?dir=back", "POST"), false);
+  else if (state && state.pages > 1) changePage("/api/nav?dir=prev", +1, v);
+  else springBack(v);
+}
+function goTo(p) {
+  if (!state || state.folder || p === state.pos) return;
+  changePage(`/api/nav?dir=goto:${p}`, p > state.pos ? -1 : +1);
+}
+function springBack(v = 0) { springTo(surf, "x", 0, { velocity: v, response: 0.32, onFrame: paint }); }
+
+prevBtn.onclick = () => goPrev(0);
+nextBtn.onclick = () => goNext(0);
+
+/* ======================= touch: tap, hold and swipe ======================= */
+// Highlight on touch-down (instant). A tap fires on release; holding past HOLD_MS presses and holds
+// (push-to-talk). Moving more than SLOP px cancels the press and becomes a page swipe instead.
+const SLOP = 10, HOLD_MS = 140;
+let g = null;
+
+grid.addEventListener("pointerdown", e => {
+  if (g || busy) return;
+  // Grab the surface where it is, even mid-animation.
+  stopSpring(surf, "x");
+  const cell = e.target.closest(".cell");
+  g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, startX: surf.x, mode: "pending", cell: null, index: -1,
+        sent: false, hist: [{ t: e.timeStamp, x: e.clientX }], timer: 0 };
+  grid.setPointerCapture(e.pointerId);
+  if (cell && !cell.classList.contains("empty")) {
+    g.cell = cell; g.index = +cell.dataset.i;
+    cell.classList.add("down");
+    g.timer = setTimeout(() => {
+      if (g && g.mode === "pending" && g.cell) { g.sent = true; buzz(10); send(g.index, true); }
+    }, HOLD_MS);
+  }
+});
+
+grid.addEventListener("pointermove", e => {
+  if (!g || e.pointerId !== g.id) return;
+  const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+  g.hist.push({ t: e.timeStamp, x: e.clientX });
+  while (g.hist.length > 2 && e.timeStamp - g.hist[0].t > 100) g.hist.shift();
+  if (g.mode === "pending" && (Math.abs(dx) > SLOP || Math.abs(dy) > SLOP)) {
+    // Intent is clear: cancel the press (and release it if it was already held).
+    clearTimeout(g.timer);
+    if (g.cell) g.cell.classList.remove("down");
+    if (g.sent) { send(g.index, false); g.sent = false; }
+    g.mode = Math.abs(dx) > Math.abs(dy) ? "swipe" : "cancel";
+    g.x0 = e.clientX - Math.sign(dx) * SLOP; // no jump when tracking starts
+  }
+  if (g.mode === "swipe") {
+    const W = stage.clientWidth;
+    let x = g.startX + (e.clientX - g.x0);
+    // Where there is nothing to swipe to, resist instead of moving freely.
+    const canNext = state && !state.folder && state.pages > 1;
+    const canPrev = state && (state.folder || state.pages > 1);
+    if ((x < 0 && !canNext) || (x > 0 && !canPrev)) x = rubberband(x, W);
+    surf.x = x;
+    surf.opacity = 1 - Math.min(0.35, Math.abs(x) / W * 0.5);   // hint where it's going
+    paint();
+  }
+});
+
+function velocityX() {
+  if (!g || g.hist.length < 2) return 0;
+  const a = g.hist[0], b = g.hist[g.hist.length - 1];
+  const dt = (b.t - a.t) / 1000;
+  return dt > 0 ? (b.x - a.x) / dt : 0;
+}
+
+function endGesture(e, cancelled) {
+  if (!g || e.pointerId !== g.id) return;
+  const cur = g; g = null;
+  clearTimeout(cur.timer);
+  if (cur.cell) cur.cell.classList.remove("down");
+  if (cur.mode === "pending" && cur.cell && !cancelled) {
+    // Tap (or end of a hold): make sure down and up arrive in order.
+    let pressed;
+    if (cur.sent) pressed = send(cur.index, false);
+    else { buzz(10); pressed = send(cur.index, true).then(() => send(cur.index, false)); }
+    if (surf.x !== 0) springBack();   // a tap that grabbed a settling page lets it finish settling
+    if (cur.cell.dataset.tile === "folder") {
+      const r = cur.cell.getBoundingClientRect();
+      folderOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      zoomTo(pressed, true);
+    } else if (cur.cell.dataset.tile === "back") {
+      zoomTo(pressed, false);
+    } else setTimeout(refresh, 160);
+    return;
+  }
+  if (cur.sent) send(cur.index, false);
+  if (cur.mode !== "swipe") { if (surf.x !== 0) springBack(); return; }
+  const v = velocityX();
+  const W = stage.clientWidth;
+  const projected = surf.x + project(v);
+  springTo(surf, "opacity", 1, { response: 0.3, onFrame: paint });
+  if (projected < -W * 0.4) goNext(v);
+  else if (projected > W * 0.4) goPrev(v);
+  else springBack(v);
+}
+grid.addEventListener("pointerup", e => endGesture(e, false));
+grid.addEventListener("pointercancel", e => endGesture(e, true));
+grid.addEventListener("contextmenu", e => e.preventDefault());
+
+/* ======================= live state ======================= */
+let failures = 0, statusTimer = 0;
+function showStatus(text) {
+  clearTimeout(statusTimer);
+  if (text) { statusEl.textContent = text; statusEl.classList.add("show"); }
+  else statusTimer = setTimeout(() => statusEl.classList.remove("show"), 200);
+}
+function refresh() {
+  if (busy || (g && g.mode === "swipe")) return Promise.resolve();
+  return fetchState().then(s => { failures = 0; showStatus(""); render(s); })
+    .catch(err => {
+      if (err && err.message === "forbidden") { showStatus("This link is no longer valid. Scan the QR code in PeriphHub again."); return; }
+      if (++failures > 2) showStatus("Can't reach PeriphHub. Is the PC on and on the same Wi-Fi?");
+    });
+}
+showStatus("Connecting…");
 refresh();
 setInterval(refresh, 1000);
 let resizeTimer;

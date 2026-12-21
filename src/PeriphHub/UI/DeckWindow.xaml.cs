@@ -695,6 +695,12 @@ public partial class DeckWindow : Window, IDeckHost, IPhoneDeck
         if (dir == "next") NextPage();
         else if (dir == "prev") { if (DeckStore.CurrentPage.IsFolder) Back(); else PreviousPage(); }
         else if (dir == "back") Back();
+        else if (dir.StartsWith("goto:") && int.TryParse(dir[5..], out var n))
+        {
+            // Page dots on the phone: n is the 1-based position among the normal pages.
+            var main = DeckStore.MainPages;
+            if (n >= 1 && n <= main.Count) { _back.Clear(); SetPage(main[n - 1]); }
+        }
     }
 
     public byte[]? PhoneImage(int i)
